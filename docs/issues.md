@@ -1,0 +1,123 @@
+# Writing an issue
+
+For people and agents working on `xpirience-infra` repos. The issue forms in this repo ask for the same sections. When you create an issue without a form (an agent, `gh issue create`, the API), follow this page so every issue on the "Roadmap xPirience" board has the same shape.
+
+Headings stay in English, exactly as written below. The text under them can be French or English.
+
+## Pick the type
+
+| Type | Use it for |
+|------|------------|
+| Bug | Something that worked, or should work, does not. |
+| Feature | A new behaviour or a change to one, small enough for one issue. |
+| Epic | A big feature split into several issues, possibly in several repos. |
+| Task | Work that is neither: chore, migration, setup, check. |
+
+Put the issue in the repo where the change happens. When one idea needs changes in several repos, make an Epic (in the repo that holds most of the work) and one sub-issue per repo.
+
+## Bodies
+
+Copy the body for the type, fill every section, and replace the lines in angle brackets. Headings use `###`, the level the issue forms produce, so issues from people and agents look the same. A section with nothing to say gets `_No response_`, as a form writes for an empty field; never drop a heading.
+
+## Bug body
+
+```markdown
+### Problem
+<what goes wrong, for whom, how often>
+
+### Steps to reproduce
+1. <step>
+
+### Expected
+<what should happen>
+
+### Actual
+<what happens instead; error, log line or screenshot>
+
+### Environment
+<production, staging or local>, <URL, version or tenant>
+
+### Acceptance criteria
+- [ ] <one checkable line each>
+
+### Related
+- xpirience-infra/<repo>#<number>
+```
+
+## Feature body
+
+```markdown
+### Problem
+<who needs this and why; what they do today without it>
+
+### Proposal
+<what should change, as the user sees it>
+
+### Acceptance criteria
+- [ ] <one checkable line each>
+
+### Out of scope
+<what this issue does not cover>
+
+### Related
+- xpirience-infra/<repo>#<number>
+```
+
+## Epic body
+
+```markdown
+### Goal
+<what the whole feature gives, and to whom>
+
+### Repos
+- <repo>: <what changes there>
+
+### Definition of done
+- [ ] <when the epic can close, beyond its sub-issues being closed>
+```
+
+## Task body
+
+```markdown
+### Goal
+<what to do and why>
+
+### Acceptance criteria
+- [ ] <one checkable line each>
+
+### Related
+- xpirience-infra/<repo>#<number>
+```
+
+Acceptance criteria are the most important section: each line must be something a reviewer, or a test, can check as true or false.
+
+## Create it
+
+Write the body to a file, then:
+
+```
+gh issue create -R xpirience-infra/<repo> \
+  --title "<short title, what changes>" \
+  --body-file <file> \
+  --type <Bug|Feature|Epic|Task> \
+  --project "Roadmap xPirience" \
+  --label area:<api|web|portal|infra>
+```
+
+- `--project` needs a `gh` login with the `project` scope.
+- Sub-issue of an epic: add `--parent <epic URL>`. The epic can be in another repo of the org. For an issue that exists: `gh issue edit <number> -R xpirience-infra/<repo> --parent <epic URL>`.
+- Fix the type later: `gh issue edit <number> -R xpirience-infra/<repo> --type <type>`.
+
+## Labels
+
+- One `area:*` label for the part of the code: `area:api`, `area:web`, `area:portal`, `area:infra`. More than one is fine when the issue really spans them.
+- The type replaces the `bug` and `enhancement` labels: do not add them to new issues.
+- Never add `kaizen`, `kaizen:small`, `kaizen:big` or `kaizen:rejected`: only the Kaizen agent sets them (a person may add `kaizen:rejected` to drop an idea).
+- `e2e` is a pull request label that runs the end-to-end suites. Not for issues.
+
+## On the board
+
+- **Status**: new issues start in Backlog. Move to Ready once the acceptance criteria are agreed.
+- **Priority**: Urgent (drop everything), High (this week), Medium (this month), Low (some day). Set it on the board.
+- **Size**: XS to XL, set on the board.
+- Links that are not parent and child go in `Related`, as `xpirience-infra/<repo>#<number>`.

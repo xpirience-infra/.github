@@ -1,0 +1,31 @@
+name: Task
+description: Work that is neither a bug nor a feature (chore, migration, setup, check).
+type: Task
+projects: ["xpirience-infra/1"]
+body:
+  - type: markdown
+    attributes:
+      value: Headings stay in English. Write the text in French or English.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What to do and why.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How we know it is done. One checkable line each.
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: related
+    attributes:
+      label: Related
+      description: Other issues or PRs, in any repo of the org.
+      placeholder: |
+        - xpirience-infra/<repo>#123

@@ -1,0 +1,34 @@
+name: Epic (big feature)
+description: A big feature split into several issues, possibly across repos.
+type: Epic
+projects: ["xpirience-infra/1"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Headings stay in English. Write the text in French or English.
+        After creating the epic, add each piece as a sub-issue ("Create sub-issue" or "Add existing issue"). Sub-issues can live in any repo of the org.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What the whole feature gives, and to whom.
+    validations:
+      required: true
+  - type: textarea
+    id: repos
+    attributes:
+      label: Repos
+      description: The repos this touches, and what changes in each.
+      placeholder: |
+        - <repo>: ...
+        - <other repo>: ...
+  - type: textarea
+    id: done
+    attributes:
+      label: Definition of done
+      description: When the epic can close, beyond its sub-issues being closed.
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true

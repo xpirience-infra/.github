@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Writing an issue from an agent or the CLI
+    url: https://github.com/xpirience-infra/.github/blob/main/docs/issues.md
+    about: Same headings as these forms, for gh issue create.

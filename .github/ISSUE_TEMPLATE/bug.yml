@@ -1,0 +1,69 @@
+name: Bug
+description: Something that worked, or should work, does not.
+type: Bug
+projects: ["xpirience-infra/1"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Headings stay in English. Write the text in French or English.
+        Agents: follow `docs/issues.md` in `xpirience-infra/.github`.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What goes wrong, for whom, and how often.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What should happen.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happens instead. Paste the error, a screenshot or a log line.
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      description: Where you saw it. Put the URL, version or tenant in Problem or Actual.
+      options:
+        - production
+        - staging
+        - local
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How we know it is fixed. One checkable line each.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: related
+    attributes:
+      label: Related
+      description: Other issues or PRs, in any repo of the org.
+      placeholder: |
+        - xpirience-infra/<repo>#123
