@@ -8,49 +8,72 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/bin"
 LOG="$TMP/calls.log"
 
+# Repos of the fake org.
+cat > "$TMP/repos.json" <<'EOF'
+[{"name":"app-one","isArchived":false},
+ {"name":"app-two","isArchived":false},
+ {"name":"lib-three","isArchived":false},
+ {"name":"old-archived","isArchived":true}]
+EOF
+# Custom property "areas" per repo: app-one has two, lib-three none, app-two an empty list.
+cat > "$TMP/props-ok.json" <<'EOF'
+[{"repository_name":"app-one","properties":[{"property_name":"areas","value":["api","web"]}]},
+ {"repository_name":"app-two","properties":[{"property_name":"areas","value":[]}]},
+ {"repository_name":"lib-three","properties":[]},
+ {"repository_name":"old-archived","properties":[{"property_name":"areas","value":["api"]}]}]
+EOF
+cat > "$TMP/props-bad.json" <<'EOF'
+[{"repository_name":"app-one","properties":[{"property_name":"areas","value":["api"]}]},
+ {"repository_name":"app-two","properties":[{"property_name":"areas","value":["mobile"]}]}]
+EOF
+
 cat > "$TMP/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$GH_FAKE_LOG"
-if [ "$1 $2" = "repo list" ]; then
-  printf 'app-one\nold-archived\n' | while read -r name; do
-    archived=false; [ "$name" = old-archived ] && archived=true
-    printf '{"name":"%s","isArchived":%s}\n' "$name" "$archived"
-  done | jq -s '.' | {
-    # Honour --jq like the real gh does.
-    jq_expr=""; prev=""
-    for a in "$@"; do [ "$prev" = "--jq" ] && jq_expr="$a"; prev="$a"; done
-    if [ -n "$jq_expr" ]; then jq -r "$jq_expr"; else cat; fi
-  }
-fi
+case "$1 $2" in
+  "repo list") cat "$GH_FAKE_REPOS" ;;
+  "api orgs/xpirience-infra/properties/values") cat "$GH_FAKE_PROPS" ;;
+esac
 exit 0
 EOF
 chmod +x "$TMP/bin/gh"
 
-run() { : > "$LOG"; GH_FAKE_LOG="$LOG" PATH="$TMP/bin:$PATH" bash "$ROOT/scripts/sync-labels.sh" "$@" > "$TMP/out" 2>&1; RC=$?; }
+run() {
+  local props="$1"; shift
+  : > "$LOG"
+  GH_FAKE_LOG="$LOG" GH_FAKE_REPOS="$TMP/repos.json" GH_FAKE_PROPS="$TMP/$props" PATH="$TMP/bin:$PATH" \
+    bash "$ROOT/scripts/sync-labels.sh" "$@" > "$TMP/out" 2>&1
+  RC=$?
+}
 fails=0
 check() { if eval "$2"; then :; else echo "FAIL: $1"; fails=$((fails + 1)); fi; }
+creates() { grep '^label create' "$LOG" || true; }
 
-run
-check "script exits 0" '[ "$RC" -eq 0 ]'
-creates="$(grep '^label create' "$LOG" || true)"
-check "4 label create calls" '[ "$(printf "%s\n" "$creates" | grep -c "^label create")" -eq 4 ]'
-for l in area:api area:web area:portal area:infra; do
-  check "$l created in app-one" 'printf "%s\n" "$creates" | grep -q "^label create $l .*-R xpirience-infra/app-one"'
-done
-check "all creates use --force" '! printf "%s\n" "$creates" | grep -v -- "--force" | grep -q .'
-check "archived repo skipped" '! grep -q "old-archived" <<<"$creates"'
+run props-ok.json
+check "exits 0" '[ "$RC" -eq 0 ]'
+check "2 label create calls" '[ "$(creates | grep -c .)" -eq 2 ]'
+check "area:api in app-one" 'creates | grep -q "^label create area:api .*-R xpirience-infra/app-one"'
+check "area:web in app-one" 'creates | grep -q "^label create area:web .*-R xpirience-infra/app-one"'
+check "no portal or infra in app-one" '! creates | grep -Eq "area:(portal|infra)"'
+check "repo with empty areas untouched" '! creates | grep -q app-two'
+check "repo without the property untouched" '! creates | grep -q lib-three'
+check "archived repo skipped" '! creates | grep -q old-archived'
+check "all creates use --force" '! creates | grep -v -- "--force" | grep -q .'
+check "never deletes a label" '! grep -q "^label delete" "$LOG"'
 check "kaizen and e2e never touched" '! grep -Eq "kaizen|e2e" "$LOG"'
-first="$creates"
 
-run
-check "second run makes the same calls" '[ "$(grep "^label create" "$LOG")" = "$first" ]'
+run props-ok.json --dry-run
+check "--dry-run exits 0" '[ "$RC" -eq 0 ]'
+check "--dry-run creates nothing" '[ -z "$(creates)" ]'
+check "--dry-run prints the plan" 'grep -q "area:web.*app-one" "$TMP/out"'
 
-run --dry-run
-check "--dry-run creates nothing" '! grep -q "^label create" "$LOG"'
-check "--dry-run prints the plan" 'grep -q "area:api" "$TMP/out"'
+run props-bad.json
+check "unknown area fails" '[ "$RC" -ne 0 ]'
+check "unknown area creates nothing, even in valid repos" '[ -z "$(creates)" ]'
+check "unknown area is named in the error" 'grep -q "mobile" "$TMP/out"'
 
-run --bogus
+run props-ok.json --bogus
 check "unknown option fails" '[ "$RC" -ne 0 ]'
-check "unknown option creates nothing" '! grep -q "^label create" "$LOG"'
+check "unknown option creates nothing" '[ -z "$(creates)" ]'
 
 if [ "$fails" -eq 0 ]; then echo OK; else exit 1; fi

@@ -1,39 +1,65 @@
 #!/usr/bin/env bash
-# Creates or updates the area:* labels in every non-archived repo of xpirience-infra.
+# Creates or updates the area:* labels of each repo of xpirience-infra, as listed in the
+# repo's "areas" custom property (org settings > Custom properties). A repo with no areas,
+# or an archived repo, is left alone. Never deletes a label; touches only area:* labels.
 # Safe to run again: gh label create --force updates a label that exists.
-# Touches only the labels listed below.
 # Usage: scripts/sync-labels.sh [--dry-run]
 set -euo pipefail
 
 ORG="xpirience-infra"
+usage() { echo "usage: scripts/sync-labels.sh [--dry-run]" >&2; exit 2; }
 
-# name|colour (hex, no #)|description
-LABELS=(
-  "area:api|1D76DB|Back end: API, jobs, database"
-  "area:web|0E8A16|Front end of the main app"
-  "area:portal|5319E7|Client portal"
-  "area:infra|D93F0B|Deploy, CI, servers, config"
+# area|colour (hex, no #)|description
+AREAS=(
+  "api|1D76DB|Back end: API, jobs, database"
+  "web|0E8A16|Front end of the main app"
+  "portal|5319E7|Client portal"
+  "infra|D93F0B|Deploy, CI, servers, config"
 )
 
 dry_run=false
+[ $# -le 1 ] || usage
 case "${1:-}" in
   "") ;;
   --dry-run) dry_run=true ;;
-  *) echo "usage: scripts/sync-labels.sh [--dry-run]" >&2; exit 2 ;;
+  *) usage ;;
 esac
-[ $# -le 1 ] || { echo "usage: scripts/sync-labels.sh [--dry-run]" >&2; exit 2; }
 
-repos="$(gh repo list "$ORG" --limit 500 --json name,isArchived --jq '.[] | select(.isArchived | not) | .name')"
-[ -n "$repos" ] || { echo "no repos found in $ORG" >&2; exit 1; }
+known="$(printf '%s\n' "${AREAS[@]}" | cut -d'|' -f1)"
 
-while read -r repo; do
-  for entry in "${LABELS[@]}"; do
-    IFS='|' read -r name color description <<<"$entry"
-    if $dry_run; then
-      echo "would set $name in $ORG/$repo"
-    else
-      gh label create "$name" --color "$color" --description "$description" --force -R "$ORG/$repo" >/dev/null
-      echo "set $name in $ORG/$repo"
-    fi
-  done
-done <<<"$repos"
+# One "<repo> <area>" line per label to set, for non-archived repos only.
+active="$(gh repo list "$ORG" --limit 500 --json name,isArchived | jq -r '.[] | select(.isArchived | not) | .name')"
+plan="$(gh api "orgs/$ORG/properties/values" --paginate \
+  | jq -r --arg active "$active" '
+      ($active | split("\n")) as $keep
+      | .[] | select(.repository_name as $r | $keep | index($r))
+      | .repository_name as $r
+      | (.properties[] | select(.property_name == "areas") | .value // [] | if type == "array" then .[] else . end)
+      | "\($r) \(.)"')"
+
+# Check every area before touching anything.
+bad="$(printf '%s\n' "$plan" | awk 'NF' | while read -r repo area; do
+  grep -qx -- "$area" <<<"$known" || echo "$repo: unknown area '$area'"
+done)"
+if [ -n "$bad" ]; then
+  echo "$bad" >&2
+  echo "known areas: $(echo $known)" >&2
+  exit 1
+fi
+
+[ -n "$plan" ] || { echo "no repo has areas set; nothing to do"; exit 0; }
+
+failed=0
+while read -r repo area; do
+  [ -n "$repo" ] || continue
+  IFS='|' read -r _ color description <<<"$(printf '%s\n' "${AREAS[@]}" | grep "^$area|")"
+  if $dry_run; then
+    echo "would set area:$area in $ORG/$repo"
+  elif gh label create "area:$area" --color "$color" --description "$description" --force -R "$ORG/$repo" </dev/null >/dev/null; then
+    echo "set area:$area in $ORG/$repo"
+  else
+    echo "FAILED area:$area in $ORG/$repo" >&2
+    failed=1
+  fi
+done <<<"$plan"
+exit "$failed"

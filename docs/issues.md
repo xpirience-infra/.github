@@ -101,7 +101,7 @@ gh issue create -R xpirience-infra/<repo> \
   --body-file <file> \
   --type <Bug|Feature|Epic|Task> \
   --project "Roadmap xPirience" \
-  --label area:<api|web|portal|infra>
+  --label area:<api|web|portal|infra>   # only if the repo has area labels
 ```
 
 - `--project` needs a `gh` login with the `project` scope.
@@ -110,7 +110,7 @@ gh issue create -R xpirience-infra/<repo> \
 
 ## Labels
 
-- One `area:*` label for the part of the code: `area:api`, `area:web`, `area:portal`, `area:infra`. More than one is fine when the issue really spans them.
+- Repos with several parts have `area:*` labels for the part of the code (`area:api`, `area:web`, `area:portal`, `area:infra`), only the ones that exist there. See them with `gh label list -R xpirience-infra/<repo> --search area:`. Add one when the repo has them; more than one is fine when the issue really spans them. One-part repos have none: leave `--label` out.
 - The type replaces the `bug` and `enhancement` labels: do not add them to new issues.
 - Never add `kaizen`, `kaizen:small`, `kaizen:big` or `kaizen:rejected`: only the Kaizen agent sets them (a person may add `kaizen:rejected` to drop an idea).
 - `e2e` is a pull request label that runs the end-to-end suites. Not for issues.
