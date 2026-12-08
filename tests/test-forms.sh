@@ -6,20 +6,23 @@ cd "$(dirname "$0")/.."
 
 ruby -ryaml - <<'RUBY'
 DIR = ".github/ISSUE_TEMPLATE"
+# file => [issue type, headings in order, section title in docs/issues.md]
 FORMS = {
-  "bug.yml"     => ["Bug",     ["Problem", "Steps to reproduce", "Expected", "Actual", "Environment", "Acceptance criteria", "Related"]],
-  "feature.yml" => ["Feature", ["Problem", "Proposal", "Acceptance criteria", "Out of scope", "Related"]],
-  "epic.yml"    => ["Epic",    ["Goal", "Repos", "Definition of done"]],
-  "task.yml"    => ["Task",    ["Goal", "Acceptance criteria", "Related"]],
+  "bug.yml"      => ["Bug",     ["Problem", "Context", "Steps to reproduce", "Expected", "Actual", "Environment", "Proposed fix", "Acceptance criteria", "Related"], "Bug"],
+  "feature.yml"  => ["Feature", ["Problem", "Context", "Proposal", "Acceptance criteria", "Out of scope", "Related"], "Feature"],
+  "epic.yml"     => ["Epic",    ["Goal", "Context", "Repos", "Definition of done"], "Epic"],
+  "task.yml"     => ["Task",    ["Goal", "Context", "Acceptance criteria", "Related"], "Task"],
+  "decision.yml" => ["Task",    ["Question", "Context", "Options", "Decided by", "Decision", "Related"], "Decision"],
 }
-REQUIRED = ["Problem", "Goal", "Acceptance criteria", "Definition of done"]
+REQUIRED = ["Problem", "Goal", "Question", "Actual", "Environment", "Proposal", "Options", "Decided by", "Acceptance criteria", "Definition of done"]
+OPTIONAL = ["Context", "Steps to reproduce", "Expected", "Proposed fix", "Out of scope", "Repos", "Decision", "Related"]
 fails = []
 fail = ->(f, msg) { fails << "FAIL #{f}: #{msg}" }
 
 guide = File.exist?("docs/issues.md") ? File.read("docs/issues.md") : nil
 fail.("docs/issues.md", "missing") unless guide
 
-FORMS.each do |file, (type, headings)|
+FORMS.each do |file, (type, headings, title)|
   path = File.join(DIR, file)
   unless File.exist?(path)
     fail.(file, "missing"); next
@@ -43,18 +46,20 @@ FORMS.each do |file, (type, headings)|
     required = b.dig("validations", "required") == true
     if REQUIRED.include?(label) && !required
       fail.(file, "#{label} must be required")
-    elsif label == "Related" && required
-      fail.(file, "Related must be optional")
+    elsif OPTIONAL.include?(label) && required
+      fail.(file, "#{label} must be optional")
+    elsif !REQUIRED.include?(label) && !OPTIONAL.include?(label)
+      fail.(file, "#{label} is neither required nor optional in the test")
     end
   end
   if guide
     # Forms render each field as "### <label>", so the guide's bodies use "### <heading>".
-    section = guide[/^## #{type} body$.*?(?=^## |\z)/m]
+    section = guide[/^## #{title} body$.*?(?=^## |\z)/m]
     if section.nil?
-      fail.("docs/issues.md", "no '## #{type} body' section")
+      fail.("docs/issues.md", "no '## #{title} body' section")
     else
       found = section.scan(/^### (.+)$/).flatten
-      fail.("docs/issues.md", "'## #{type} body' headings #{found.inspect}, want #{headings.inspect}") unless found == headings
+      fail.("docs/issues.md", "'## #{title} body' headings #{found.inspect}, want #{headings.inspect}") unless found == headings
     end
   end
 end

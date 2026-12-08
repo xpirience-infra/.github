@@ -1,0 +1,51 @@
+name: Decision
+description: A choice to make before anything is built (scope, approach, a question to the client).
+type: Task
+projects: ["xpirience-infra/1"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Headings stay in English. Write the text in French or English.
+        Once decided, fill in Decision, close this issue, and open the Bug, Feature or Task that follows.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: The question to answer, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What exists today, where this comes from, what was checked.
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: Each option with what it costs (days, risk) and what it gives.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: decided-by
+    attributes:
+      label: Decided by
+      description: Who makes the call (Tristan, Christophe, the client).
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Decision
+      description: Leave empty when opening. Filled in once decided, with the date.
+  - type: textarea
+    id: related
+    attributes:
+      label: Related
+      description: Other issues or PRs, in any repo of the org.
+      placeholder: |
+        - xpirience-infra/<repo>#123

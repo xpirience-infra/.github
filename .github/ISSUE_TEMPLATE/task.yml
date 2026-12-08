@@ -14,6 +14,11 @@ body:
     validations:
       required: true
   - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Where this comes from (an audit, a review, a client request, a meeting) and what was checked.
+  - type: textarea
     id: acceptance
     attributes:
       label: Acceptance criteria

@@ -12,12 +12,15 @@ Headings stay in English, exactly as written below. The text under them can be F
 | Feature | A new behaviour or a change to one, small enough for one issue. |
 | Epic | A big feature split into several issues, possibly in several repos. |
 | Task | Work that is neither: chore, migration, setup, check. |
+| Task, Decision body | A choice to make before anything is built: scope, approach, a question to the client. |
 
 Put the issue in the repo where the change happens. When one idea needs changes in several repos, make an Epic (in the repo that holds most of the work) and one sub-issue per repo.
 
 ## Bodies
 
-Copy the body for the type, fill every section, and replace the lines in angle brackets. Headings use `###`, the level the issue forms produce, so issues from people and agents look the same. A section with nothing to say gets `_No response_`, as a form writes for an empty field; never drop a heading.
+Copy the body for the type, fill every section, and replace the lines in angle brackets. Headings use `###`, the level the issue forms produce, so issues from people and agents look the same. A section with nothing to say gets `_No response_`, as a form writes for an empty field; never drop a heading. Optional sections: Context, Steps to reproduce, Expected, Proposed fix, Out of scope, Repos, Decision, Related.
+
+Effort ("½ day", "3 to 5 days") goes in the board's Estimate field, not in the text.
 
 ## Bug body
 
@@ -25,17 +28,23 @@ Copy the body for the type, fill every section, and replace the lines in angle b
 ### Problem
 <what goes wrong, for whom, how often>
 
+### Context
+<where this comes from: audit, review, client request, meeting; what was checked>
+
 ### Steps to reproduce
-1. <step>
+1. <step, or _No response_ when found by reading the code>
 
 ### Expected
-<what should happen>
+<what should happen, or _No response_ when obvious>
 
 ### Actual
 <what happens instead; error, log line or screenshot>
 
 ### Environment
 <production, staging or local>, <URL, version or tenant>
+
+### Proposed fix
+<the fix you have in mind, files and lines; or _No response_>
 
 ### Acceptance criteria
 - [ ] <one checkable line each>
@@ -49,6 +58,9 @@ Copy the body for the type, fill every section, and replace the lines in angle b
 ```markdown
 ### Problem
 <who needs this and why; what they do today without it>
+
+### Context
+<where this comes from: audit, review, client request, meeting; what was checked>
 
 ### Proposal
 <what should change, as the user sees it>
@@ -69,6 +81,9 @@ Copy the body for the type, fill every section, and replace the lines in angle b
 ### Goal
 <what the whole feature gives, and to whom>
 
+### Context
+<where this comes from: audit, review, client request, meeting; what was checked>
+
 ### Repos
 - <repo>: <what changes there>
 
@@ -82,8 +97,35 @@ Copy the body for the type, fill every section, and replace the lines in angle b
 ### Goal
 <what to do and why>
 
+### Context
+<where this comes from: audit, review, client request, meeting; what was checked>
+
 ### Acceptance criteria
 - [ ] <one checkable line each>
+
+### Related
+- xpirience-infra/<repo>#<number>
+```
+
+## Decision body
+
+A choice to make before anything is built. Type: Task. Once decided, fill in `Decision` with the date, close the issue, and open the Bug, Feature or Task that follows, with this issue in its `Related`.
+
+```markdown
+### Question
+<the question to answer, in one or two sentences>
+
+### Context
+<what exists today, where this comes from, what was checked>
+
+### Options
+1. <option: what it costs (days, risk) and what it gives>
+
+### Decided by
+<Tristan, Christophe or the client>
+
+### Decision
+_No response_
 
 ### Related
 - xpirience-infra/<repo>#<number>

@@ -16,22 +16,24 @@ body:
     validations:
       required: true
   - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Where this comes from (an audit, a review, a client request, a meeting) and what was checked.
+  - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
+      description: Leave empty when the bug was found by reading the code.
       placeholder: |
         1. Go to ...
         2. Click ...
         3. See ...
-    validations:
-      required: true
   - type: textarea
     id: expected
     attributes:
       label: Expected
-      description: What should happen.
-    validations:
-      required: true
+      description: What should happen, when it is not obvious.
   - type: textarea
     id: actual
     attributes:
@@ -50,6 +52,11 @@ body:
         - local
     validations:
       required: true
+  - type: textarea
+    id: proposed-fix
+    attributes:
+      label: Proposed fix
+      description: The fix you have in mind, if any. Files and lines help.
   - type: textarea
     id: acceptance
     attributes:
