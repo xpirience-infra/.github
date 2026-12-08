@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Creates or updates the area:* labels of each repo of xpirience-infra, as listed in the
-# repo's "areas" custom property (org settings > Custom properties). A repo with no areas,
-# or an archived repo, is left alone. Never deletes a label; touches only area:* labels.
+# repo's "areas" custom property (org settings > Custom properties), and the decision label
+# in every repo (the Decision form sets it). A repo with no areas gets no area label; an
+# archived repo is left alone. Never deletes a label; touches only area:* and decision.
 # Safe to run again: gh label create --force updates a label that exists.
 # Usage: scripts/sync-labels.sh [--dry-run]
 set -euo pipefail
@@ -25,6 +26,9 @@ case "${1:-}" in
   *) usage ;;
 esac
 
+# Label set in every active repo: name|colour|description
+DECISION="decision|FBCA04|A choice to make before anything is built"
+
 known="$(printf '%s\n' "${AREAS[@]}" | cut -d'|' -f1)"
 
 # One "<repo> <area>" line per label to set, for non-archived repos only.
@@ -47,19 +51,27 @@ if [ -n "$bad" ]; then
   exit 1
 fi
 
-[ -n "$plan" ] || { echo "no repo has areas set; nothing to do"; exit 0; }
-
 failed=0
+set_label() { # repo name colour description
+  if $dry_run; then
+    echo "would set $2 in $ORG/$1"
+  elif gh label create "$2" --color "$3" --description "$4" --force -R "$ORG/$1" </dev/null >/dev/null; then
+    echo "set $2 in $ORG/$1"
+  else
+    echo "FAILED $2 in $ORG/$1" >&2
+    failed=1
+  fi
+}
+
 while read -r repo area; do
   [ -n "$repo" ] || continue
   IFS='|' read -r _ color description <<<"$(printf '%s\n' "${AREAS[@]}" | grep "^$area|")"
-  if $dry_run; then
-    echo "would set area:$area in $ORG/$repo"
-  elif gh label create "area:$area" --color "$color" --description "$description" --force -R "$ORG/$repo" </dev/null >/dev/null; then
-    echo "set area:$area in $ORG/$repo"
-  else
-    echo "FAILED area:$area in $ORG/$repo" >&2
-    failed=1
-  fi
+  set_label "$repo" "area:$area" "$color" "$description"
 done <<<"$plan"
+
+IFS='|' read -r name color description <<<"$DECISION"
+while read -r repo; do
+  [ -n "$repo" ] || continue
+  set_label "$repo" "$name" "$color" "$description"
+done <<<"$active"
 exit "$failed"

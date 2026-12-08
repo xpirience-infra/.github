@@ -82,9 +82,35 @@ Dir.glob(["README.md", "docs/**/*.md", ".github/**/*.yml", "tests/*", "scripts/*
 end
 epic = File.join(DIR, "epic.yml")
 if File.exist?(epic)
-  repos = YAML.safe_load(File.read(epic))["body"].find { |b| b["id"] == "repos" }
+  body = YAML.safe_load(File.read(epic))["body"]
+  repos = body.find { |b| b["id"] == "repos" }
   lines = repos.dig("attributes", "placeholder").to_s.lines.map(&:strip).reject(&:empty?)
   fail.("epic.yml", "Repos placeholder must use <repo>, not real names") unless lines.all? { |l| l.start_with?("- <") }
+  # Definition of done lists the issues to validate, one checkbox each.
+  done = body.find { |b| b["id"] == "done" }
+  lines = done.dig("attributes", "placeholder").to_s.lines.map(&:strip).reject(&:empty?)
+  fail.("epic.yml", "Definition of done placeholder must list issues: '- [ ] xpirience-infra/<repo>#...'") unless lines.any? { |l| l.start_with?("- [ ] xpirience-infra/<repo>#") }
+end
+
+# Decisions are Tasks with the decision label, so the board can filter them.
+decision = File.join(DIR, "decision.yml")
+if File.exist?(decision)
+  d = YAML.safe_load(File.read(decision))
+  fail.("decision.yml", "labels must be [\"decision\"]") unless d["labels"] == ["decision"]
+end
+
+# Environment is free text: kanzen has several production instances.
+bug = File.join(DIR, "bug.yml")
+if File.exist?(bug)
+  env = YAML.safe_load(File.read(bug))["body"].find { |b| b["id"] == "environment" }
+  fail.("bug.yml", "environment must be an input, not a dropdown") unless env && env["type"] == "input"
+end
+
+if guide
+  fail.("docs/issues.md", "must say to leave out empty optional sections") if guide.include?("never drop a heading")
+  fail.("docs/issues.md", "must say how to use the decision label") unless guide.include?("`decision`")
+  fail.("docs/issues.md", "must forbid local paths") unless guide.include?("local path")
+  fail.("docs/issues.md", "must say one issue, one type") unless guide.include?("One issue, one type")
 end
 
 if fails.empty?

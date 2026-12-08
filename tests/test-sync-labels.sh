@@ -51,12 +51,14 @@ creates() { grep '^label create' "$LOG" || true; }
 
 run props-ok.json
 check "exits 0" '[ "$RC" -eq 0 ]'
-check "2 label create calls" '[ "$(creates | grep -c .)" -eq 2 ]'
+check "5 label create calls (2 areas, 3 decision)" '[ "$(creates | grep -c .)" -eq 5 ]'
+check "decision in every active repo" '(for r in app-one app-two lib-three; do creates | grep -q "^label create decision .*-R xpirience-infra/$r" || exit 1; done)'
+check "no decision in archived repo" '! creates | grep -q "decision.*old-archived"'
 check "area:api in app-one" 'creates | grep -q "^label create area:api .*-R xpirience-infra/app-one"'
 check "area:web in app-one" 'creates | grep -q "^label create area:web .*-R xpirience-infra/app-one"'
 check "no portal or infra in app-one" '! creates | grep -Eq "area:(portal|infra)"'
-check "repo with empty areas untouched" '! creates | grep -q app-two'
-check "repo without the property untouched" '! creates | grep -q lib-three'
+check "repo with empty areas gets no area label" '! creates | grep -q "area:.*app-two"'
+check "repo without the property gets no area label" '! creates | grep -q "area:.*lib-three"'
 check "archived repo skipped" '! creates | grep -q old-archived'
 check "all creates use --force" '! creates | grep -v -- "--force" | grep -q .'
 check "never deletes a label" '! grep -q "^label delete" "$LOG"'

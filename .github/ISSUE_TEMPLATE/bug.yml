@@ -41,15 +41,12 @@ body:
       description: What happens instead. Paste the error, a screenshot or a log line.
     validations:
       required: true
-  - type: dropdown
+  - type: input
     id: environment
     attributes:
       label: Environment
-      description: Where you saw it. Put the URL, version or tenant in Problem or Actual.
-      options:
-        - production
-        - staging
-        - local
+      description: Where you saw it (production, staging or local), and which instance, branch, version or tenant.
+      placeholder: "production, prod/internal, tenant ..."
     validations:
       required: true
   - type: textarea

@@ -1,6 +1,7 @@
 name: Decision
 description: A choice to make before anything is built (scope, approach, a question to the client).
 type: Task
+labels: ["decision"]
 projects: ["xpirience-infra/1"]
 body:
   - type: markdown

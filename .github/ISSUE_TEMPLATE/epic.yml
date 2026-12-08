@@ -32,8 +32,10 @@ body:
     id: done
     attributes:
       label: Definition of done
-      description: When the epic can close, beyond its sub-issues being closed.
+      description: The issues to validate before the epic can close, one per line (also add each as a sub-issue). Add any check that no single issue covers.
       placeholder: |
-        - [ ] ...
+        - [ ] xpirience-infra/<repo>#123 - what it delivers
+        - [ ] xpirience-infra/<other repo>#45 - what it delivers
+        - [ ] <a check across issues, if any>
     validations:
       required: true
